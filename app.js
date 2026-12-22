@@ -240,13 +240,89 @@ function renderHistory() {
   }).join('');
 }
 
+function summarizeBills(bills) {
+  const totals = { net: 0, paid: 0, due: 0, overpaid: 0 };
+  const months = new Map();
+  const accounts = new Map();
+  const items = new Map();
+  for (const entry of bills) {
+    const figures = calculate(entry);
+    totals.net += figures.total;
+    totals.paid += figures.paid;
+    totals.due += Math.max(figures.balance, 0);
+    totals.overpaid += Math.max(-figures.balance, 0);
+    const month = entry.date.slice(0, 7);
+    months.set(month, (months.get(month) ?? 0) + figures.total);
+    if (figures.balance > 0) {
+      const name = entry.customer.trim();
+      const key = name.toLocaleLowerCase('en-IN');
+      const account = accounts.get(key) ?? { name, count: 0, due: 0 };
+      account.count++;
+      account.due += figures.balance;
+      accounts.set(key, account);
+    }
+    for (const row of figures.entries) {
+      const name = row.name.trim();
+      const key = name.toLocaleLowerCase('en-IN');
+      const item = items.get(key) ?? { name, quantity: 0, net: 0 };
+      item.quantity += row.quantity - row.deduction;
+      item.net += row.amount - row.less;
+      items.set(key, item);
+    }
+  }
+  return { totals, months, accounts, items };
+}
+
+const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+function renderAnalytics() {
+  const all = records();
+  const from = $('reportFrom').value;
+  const to = $('reportTo').value;
+  const invalid = Boolean(from && to && from > to);
+  const selected = invalid ? [] : all.filter((entry) =>
+    (!from || entry.date >= from) && (!to || entry.date <= to));
+  $('reportTo').setAttribute('aria-invalid', String(invalid));
+  $('reportCount').textContent = invalid ? 'Enter an end date on or after the start date.' :
+    selected.length + (selected.length === 1 ? ' saved bill' : ' saved bills');
+  $('reportEmpty').hidden = Boolean(invalid || selected.length);
+  $('reportData').hidden = !selected.length;
+  if (!selected.length) {
+    $('reportEmpty').textContent = all.length ? 'No saved bills match these dates.' :
+      'Save a bill in the Bill editor to see its analytics here.';
+    return;
+  }
+  const { totals, months, accounts, items } = summarizeBills(selected);
+  $('reportNet').textContent = formatMoney(totals.net);
+  $('reportPaid').textContent = formatMoney(totals.paid);
+  $('reportDue').textContent = formatMoney(totals.due);
+  $('reportOverpaid').textContent = formatMoney(totals.overpaid);
+  const scale = [...months.values()].reduce((maximum, value) => Math.max(maximum, value), 1);
+  $('reportMonths').innerHTML = [...months.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, net]) =>
+    '<li><span>' + monthLabel.format(new Date(month + '-01T00:00:00Z')) +
+    '</span><span class="bar-track" aria-hidden="true"><span style="width:' + (net / scale * 100) +
+    '%"></span></span><strong>' + formatMoney(net) + '</strong></li>').join('');
+  $('reportAccountsTable').hidden = !accounts.size;
+  $('reportNoDue').hidden = Boolean(accounts.size);
+  $('reportAccounts').innerHTML = [...accounts.values()].sort((a, b) => b.due - a.due || a.name.localeCompare(b.name))
+    .map(({ name, count, due }) => '<tr><td>' + escapeHtml(name) + '</td><td>' + count +
+      '</td><td>' + formatMoney(due) + '</td></tr>').join('');
+  $('reportItems').innerHTML = [...items.values()].sort((a, b) => b.net - a.net || a.name.localeCompare(b.name))
+    .map(({ name, quantity, net }) => '<tr><td>' + escapeHtml(name) + '</td><td>' + formatQty(quantity) +
+      '</td><td>' + formatMoney(net) + '</td></tr>').join('');
+}
+
 function showSection() {
   const history = location.hash === '#history';
+  const analytics = location.hash === '#analytics';
   $('history').hidden = !history;
-  $('editor').hidden = history;
+  $('analytics').hidden = !analytics;
+  $('editor').hidden = history || analytics;
   $('historyTab').setAttribute('aria-current', history ? 'page' : 'false');
-  $('billTab').setAttribute('aria-current', history ? 'false' : 'page');
+  $('analyticsTab').setAttribute('aria-current', analytics ? 'page' : 'false');
+  $('billTab').setAttribute('aria-current', history || analytics ? 'false' : 'page');
   if (history) renderHistory();
+  if (analytics) renderAnalytics();
 }
 
 function canSwitchBill() {
@@ -353,9 +429,19 @@ function previewBill() {
 $('previewButton').addEventListener('click', previewBill);
 $('closePreview').addEventListener('click', () => $('preview').close());
 $('print').addEventListener('click', () => window.print());
+$('analyticsFilters').addEventListener('input', renderAnalytics);
+$('analyticsFilters').addEventListener('reset', (event) => {
+  event.preventDefault();
+  $('reportFrom').value = '';
+  $('reportTo').value = '';
+  renderAnalytics();
+});
+$('analyticsFilters').addEventListener('submit', (event) => event.preventDefault());
 window.addEventListener('hashchange', showSection);
 window.addEventListener('storage', (event) => {
-  if (event.key === historyKey && !$('history').hidden) renderHistory();
+  if (event.key !== historyKey && event.key !== null) return;
+  if (!$('history').hidden) renderHistory();
+  if (!$('analytics').hidden) renderAnalytics();
 });
 renderEditor();
 showSection();

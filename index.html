@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="wrap top-in">
   <a class="brand" href="#new-bill"><img src="klt-logo.webp" alt=""><span>KLT Green Leaf<small>Purchase billing</small></span></a>
-  <nav aria-label="Billing"><a href="#new-bill" id="billTab">Bill editor</a><a href="#history" id="historyTab">Bill history</a></nav>
+  <nav aria-label="Billing"><a href="#new-bill" id="billTab">Bill editor</a><a href="#history" id="historyTab">Bill history</a><a href="#analytics" id="analyticsTab">Analytics</a></nav>
 </div></header>
 <main class="wrap">
 <section id="editor">
@@ -55,6 +55,40 @@
 <section id="history" hidden>
   <div class="page-head"><div><h1>Bill history</h1><p>Open a saved bill to review it, update payment, or print another copy.</p></div><button type="button" id="newFromHistory" class="primary">＋ New bill</button></div>
   <div class="card scroller"><table class="history-table" id="historyTable"><thead><tr><th>Bill no.</th><th>Name</th><th>Date</th><th>Final total</th><th>Balance</th><th><span class="sr">Open bill</span></th></tr></thead><tbody id="saved"></tbody></table><p id="empty" class="empty" hidden>No saved bills yet.</p></div>
+</section>
+<section id="analytics" hidden>
+  <div class="page-head"><div><h1>Analytics</h1><p>Review purchase costs, payments, and open balances from saved bills.</p></div></div>
+  <form id="analyticsFilters" class="card report-filters" aria-label="Filter by bill date">
+    <label>From bill date<input id="reportFrom" type="date"></label>
+    <label>To bill date<input id="reportTo" type="date"></label>
+    <button type="reset" class="secondary">Clear dates</button>
+    <p id="reportCount" role="status"></p>
+  </form>
+  <div id="reportEmpty" class="card empty" hidden></div>
+  <div id="reportData" class="report-stack" hidden>
+    <dl class="report-metrics">
+      <div class="card"><dt>Net purchases</dt><dd id="reportNet"></dd></div>
+      <div class="card"><dt>Amount paid</dt><dd id="reportPaid"></dd></div>
+      <div class="card due-metric"><dt>Balance due</dt><dd id="reportDue"></dd></div>
+      <div class="card"><dt>Overpaid</dt><dd id="reportOverpaid"></dd></div>
+    </dl>
+    <section class="card report-panel" aria-labelledby="monthlyHeading">
+      <div class="section-head"><div><h2 id="monthlyHeading">Monthly net purchases</h2><p>Bill totals after deductions, grouped by bill month.</p></div></div>
+      <ol id="reportMonths" class="report-bars"></ol>
+    </section>
+    <div class="report-breakdown">
+      <section class="card report-panel" aria-labelledby="reportAccountsHeading">
+        <div class="section-head"><div><h2 id="reportAccountsHeading">Balances by name</h2><p>Open balances on bills in the selected dates.</p></div></div>
+        <div id="reportAccountsTable" class="scroller"><table class="report-table"><thead><tr><th scope="col">Name</th><th scope="col">Open bills</th><th scope="col">Balance due</th></tr></thead><tbody id="reportAccounts"></tbody></table></div>
+        <p id="reportNoDue" class="empty" hidden>No open balances in this period.</p>
+      </section>
+      <section class="card report-panel" aria-labelledby="reportItemsHeading">
+        <div class="section-head"><div><h2 id="reportItemsHeading">Purchases by item</h2><p>Quantities and values after deductions.</p></div></div>
+        <div class="scroller"><table class="report-table"><thead><tr><th scope="col">Item</th><th scope="col">Net qty</th><th scope="col">Net amount</th></tr></thead><tbody id="reportItems"></tbody></table></div>
+      </section>
+    </div>
+    <p class="report-note">Amount paid reflects the latest recorded payments on the selected bills. Dates refer to bills, since payment dates are not recorded.</p>
+  </div>
 </section>
 </main>
 <dialog id="preview" aria-labelledby="previewHeading">
