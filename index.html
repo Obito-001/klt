@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Create, save, and print KLT Green Leaf purchase bills.">
+<title>KLT Green Leaf | Billing</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <a class="brand" href="#new-bill"><img src="klt-logo.webp" alt=""><span>KLT Green Leaf<small>Purchase billing</small></span></a>
+  <nav aria-label="Billing"><a href="#new-bill" id="billTab">Bill editor</a><a href="#history" id="historyTab">Bill history</a></nav>
+</div></header>
+<main class="wrap">
+<section id="editor">
+  <div class="page-head"><div><h1>Purchase bill</h1><p>Record purchases and settle the balance.</p></div><button type="button" id="startNew" class="secondary">＋ New bill</button></div>
+  <form id="billForm">
+    <div class="workspace">
+      <div class="stack">
+        <section class="card details" aria-labelledby="detailsHeading">
+          <h2 id="detailsHeading">Bill details</h2>
+          <div class="fields">
+            <label>Bill no.<input id="number" maxlength="32" required></label>
+            <label>Name<input id="customer" maxlength="80" placeholder="Enter name" required></label>
+            <label>Bill date<input id="billDate" type="date" required></label>
+          </div>
+        </section>
+        <section class="card purchases" aria-labelledby="purchasesHeading">
+          <div class="section-head"><div><h2 id="purchasesHeading">Purchase entries</h2><p id="rowCount"></p></div><button type="button" id="add" class="secondary">＋ Add item</button></div>
+          <div class="scroller"><table class="entry">
+            <thead><tr><th scope="col">Date</th><th scope="col">Item name</th><th scope="col">Qty</th><th scope="col">Rate (₹)</th><th scope="col">Amount</th><th scope="col"><span class="sr">Remove item</span></th></tr></thead><tbody id="items"></tbody>
+          </table></div>
+          <details id="deductionsBox"><summary>Quantity deductions</summary><p>Enter deductions against individual purchases. Each deduction uses that purchase’s rate.</p><div class="scroller"><table class="deductions"><thead><tr><th>Purchase</th><th>Deducted qty</th><th>Deducted amount</th></tr></thead><tbody id="deductions"></tbody></table></div></details>
+        </section>
+      </div>
+      <aside class="card settlement" aria-labelledby="paymentHeading">
+        <h2 id="paymentHeading">Payment summary</h2>
+        <dl class="totals">
+          <div><dt>Original total</dt><dd id="original"></dd></div>
+          <div><dt>Less deductions</dt><dd id="less"></dd></div>
+          <div class="final"><dt>Final total</dt><dd id="final"></dd></div>
+        </dl>
+        <label for="paid">Amount paid (₹)</label><input id="paid" inputmode="decimal" maxlength="13">
+        <div class="balance"><span id="balanceLabel">Balance to be paid</span><strong id="balance" aria-live="polite"></strong></div>
+        <button class="primary wide" type="submit">Save bill</button>
+        <button class="secondary wide" type="button" id="previewButton">Preview challan</button>
+        <p class="hint">Bills are saved in this browser.</p>
+      </aside>
+    </div>
+    <p id="formMessage" role="status" class="message"></p>
+  </form>
+</section>
+<section id="history" hidden>
+  <div class="page-head"><div><h1>Bill history</h1><p>Open a saved bill to review it, update payment, or print another copy.</p></div><button type="button" id="newFromHistory" class="primary">＋ New bill</button></div>
+  <div class="card scroller"><table class="history-table" id="historyTable"><thead><tr><th>Bill no.</th><th>Name</th><th>Date</th><th>Final total</th><th>Balance</th><th><span class="sr">Open bill</span></th></tr></thead><tbody id="saved"></tbody></table><p id="empty" class="empty" hidden>No saved bills yet.</p></div>
+</section>
+</main>
+<dialog id="preview" aria-labelledby="previewHeading">
+  <div class="dialog-bar"><h2 id="previewHeading">Challan preview</h2><div><button type="button" id="closePreview" class="secondary">Close</button><button type="button" id="print" class="primary">Print / Save PDF</button></div></div>
+  <article id="challan"></article>
+</dialog>
+<template id="receipt">
+  <header class="receipt-brand">
+    <img src="klt-logo.webp" alt="Circular KLT Green Leaf logo">
+    <div><div lang="ta">ஸ்ரீ அங்காள பரமேஸ்வரி துணை</div><div class="receipt-name">KLT GREEN LEAF</div><div>All Types of Green Leaf Orders</div><div>Tiruppur – 641601</div><div>P. Kavitha – 9976462686, 6380480187</div><div>P. Arulmani – 6374791466</div></div>
+  </header>
+  <h2 class="receipt-title">Payment / Receipt Challan</h2>
+  <div class="receipt-meta"></div>
+  <table class="receipt-table"><thead><tr><th>No.</th><th>Date</th><th>Item Name</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead></table>
+  <dl class="receipt-totals"></dl>
+  <p class="paid-words"></p><div class="signature">Authorised Signatory</div>
+</template>
+</body>
+</html>
